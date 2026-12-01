@@ -1,0 +1,249 @@
+{
+  "name": "ip-watch",
+  "displayName": "IP-Watcher",
+  "description": "Предупреждает о смене внешнего IP-адреса",
+  "publisher": "local",
+  "version": "0.2.0",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/theodorez3non/IpDetector"
+  },
+  "private": true,
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "package": "npm run typecheck && npm run test && npm run build && vsce package --no-dependencies --allow-missing-repository --skip-license"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "ipWatch.accept",
+        "title": "Принять текущий IP",
+        "category": "IP-Watcher",
+        "icon": "$(check)"
+      },
+      {
+        "command": "ipWatch.checkNow",
+        "title": "Проверить сейчас",
+        "category": "IP-Watcher",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "ipWatch.showHistory",
+        "title": "Показать историю",
+        "category": "IP-Watcher",
+        "icon": "$(history)"
+      },
+      {
+        "command": "ipWatch.menu",
+        "title": "Меню",
+        "category": "IP-Watcher"
+      },
+      {
+        "command": "ipWatch.openSettings",
+        "title": "Настройки",
+        "category": "IP-Watcher",
+        "icon": "$(gear)"
+      }
+    ],
+    "configuration": [
+      {
+        "title": "Отображение",
+        "order": 1,
+        "properties": {
+          "ipWatch.display.location": {
+            "type": "boolean",
+            "default": true,
+            "order": 1,
+            "description": "Показывать в статус-баре текущую локацию (страна, город или имя узла)."
+          },
+          "ipWatch.display.ipv4": {
+            "type": "boolean",
+            "default": true,
+            "order": 2,
+            "description": "Показывать в статус-баре IPv4-адрес."
+          },
+          "ipWatch.display.ipv6": {
+            "type": "boolean",
+            "default": false,
+            "order": 3,
+            "description": "Показывать в статус-баре IPv6-адрес (если он есть)."
+          }
+        }
+      },
+      {
+        "title": "Сервисы",
+        "order": 2,
+        "properties": {
+          "ipWatch.services": {
+            "type": "array",
+            "order": 1,
+            "default": [
+              {
+                "name": "Claude",
+                "url": "https://api.anthropic.com/cdn-cgi/trace"
+              },
+              {
+                "name": "OpenAI / Codex",
+                "url": "https://api.openai.com/cdn-cgi/trace"
+              }
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "description": "Название"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "https-адрес страницы /cdn-cgi/trace сервиса"
+                },
+                "expectedIp": {
+                  "type": "string",
+                  "description": "Ожидаемый IP (необязательно)"
+                },
+                "notify": {
+                  "type": "boolean",
+                  "description": "Включить уведомления по этому сервису (по умолчанию включены)"
+                }
+              },
+              "required": [
+                "name",
+                "url"
+              ]
+            },
+            "markdownDescription": "Сервисы, которые сами показывают, какой IP они видят (страница `/cdn-cgi/trace`). Удобнее редактировать в [окне настроек IP-Watcher](command:ipWatch.openSettings): там можно добавлять и удалять сервисы и задавать ожидаемый IP."
+          },
+          "ipWatch.notifyMain": {
+            "type": "boolean",
+            "default": true,
+            "order": 0,
+            "description": "Включить уведомления по основному IP: окно тревоги, звук и уведомление Windows. Статус в панели и статус-баре показывается всегда."
+          }
+        }
+      },
+      {
+        "title": "Проверка",
+        "order": 3,
+        "properties": {
+          "ipWatch.intervalSeconds": {
+            "type": "number",
+            "default": 10,
+            "minimum": 5,
+            "maximum": 300,
+            "order": 1,
+            "description": "Частота проверки: как часто опрашивать IP и сервисы, в секундах. При запуске VS Code все локации проверяются сразу."
+          },
+          "ipWatch.sound": {
+            "type": "boolean",
+            "default": true,
+            "order": 2,
+            "description": "Проигрывать звук при критичной тревоге."
+          }
+        }
+      },
+      {
+        "title": "Дополнительно",
+        "order": 4,
+        "properties": {
+          "ipWatch.nodeNames": {
+            "type": "object",
+            "default": {},
+            "description": "IP → имя узла, например {\"192.0.2.156\": \"Germany-1\"}"
+          },
+          "ipWatch.ipv4Providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "https://api.ipify.org",
+              "https://ipv4.icanhazip.com",
+              "https://checkip.amazonaws.com"
+            ],
+            "description": "Сервисы определения IPv4 (по порядку)."
+          },
+          "ipWatch.ipv6Providers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "https://api6.ipify.org",
+              "https://ipv6.icanhazip.com"
+            ],
+            "description": "Сервисы определения IPv6 (по порядку)."
+          }
+        }
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "ipWatch",
+          "title": "IP-Watcher",
+          "icon": "media/eye.svg"
+        }
+      ]
+    },
+    "views": {
+      "ipWatch": [
+        {
+          "id": "ipWatch.status",
+          "name": "Текущий IP"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "ipWatch.checkNow",
+          "when": "view == ipWatch.status",
+          "group": "navigation@1"
+        },
+        {
+          "command": "ipWatch.accept",
+          "when": "view == ipWatch.status",
+          "group": "navigation@2"
+        },
+        {
+          "command": "ipWatch.showHistory",
+          "when": "view == ipWatch.status",
+          "group": "navigation@3"
+        },
+        {
+          "command": "ipWatch.openSettings",
+          "when": "view == ipWatch.status",
+          "group": "navigation@4"
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "@types/jsdom": "^21.1.7",
+    "@types/node": "20.17.6",
+    "@types/vscode": "1.95.0",
+    "@vscode/vsce": "3.2.1",
+    "esbuild": "0.24.0",
+    "jsdom": "^25.0.1",
+    "typescript": "5.6.3",
+    "vitest": "2.1.8"
+  },
+  "icon": "media/icon.png"
+}

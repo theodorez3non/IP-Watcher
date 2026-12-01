@@ -1,0 +1,74 @@
+# Builds the IP-Watcher extension and publishes a GitHub Release with the .vsix attached.
+#   - push a tag:      git tag v0.2.0 && git push origin v0.2.0
+#   - or run manually: Actions → Release → Run workflow, enter the version (0.2.0)
+# The extension version in the .vsix is taken from the tag / input, package.json does not need a bump.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Версия без «v», например 0.2.0'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+
+      - name: Resolve version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then v="${GITHUB_REF_NAME#v}"; else v="$INPUT_VERSION"; fi
+          if ! printf '%s' "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Версия должна быть вида 1.2.3, получено: $v"
+            exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Install
+        run: npm ci
+
+      - name: Set version
+        run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version --allow-same-version
+
+      - name: Typecheck, test, build, package
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          file="ip-watcher-$VERSION.vsix"
+          npm run package -- --out "$file"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          file="ip-watcher-$VERSION.vsix"
+          test -f "$file"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" "$file" --clobber
+          else
+            gh release create "v$VERSION" "$file" --title "IP-Watcher $VERSION" --generate-notes --target "$GITHUB_SHA"
+          fi
