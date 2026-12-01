@@ -7,7 +7,7 @@
 
 ## Релизы
 
-Готовый `.vsix` публикуется в [Releases](https://github.com/theodorez3non/IpDetector/releases) через GitHub Actions ([release.yml](.github/workflows/release.yml)): проверка типов, тесты, сборка и упаковка, затем релиз с файлом `ip-watcher-<версия>.vsix`.
+Готовый `.vsix` публикуется в [Releases](https://github.com/theodorez3non/IP-Watcher/releases) через GitHub Actions ([release.yml](.github/workflows/release.yml)): проверка типов, тесты, сборка и упаковка, затем релиз с файлом `ip-watcher-<версия>.vsix`.
 
 - Тегом: `git tag v0.2.0 && git push origin v0.2.0`
 - Вручную: Actions → Release → Run workflow, указать версию (`0.2.0`)
